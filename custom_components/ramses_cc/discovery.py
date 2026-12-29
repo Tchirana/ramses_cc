@@ -1759,6 +1759,7 @@ class DiscoveryManager:
 
         now = dt_util.now()
         log_threshold = now - td(seconds=self._WEAK_SIGNAL_LOG_INTERVAL)
+        lost_after = td(days=self._lost_threshold_days)
         flagged: list[str] = []
 
         _LOGGER.debug(
@@ -1789,8 +1790,11 @@ class DiscoveryManager:
                 continue  # no RSSI tracker (e.g. tests without a gateway)
 
             # If we have RSSI data, the device is being heard — clear
-            # any stale LOST status (a weak device is not lost).
-            if quality.best_rssi is not None:
+            # any stale LOST status (a weak device is not lost).  Not
+            # when that data is as old as the lost threshold: ramses_rf
+            # remembers it until a restart.
+            silent = td(seconds=quality.staleness_seconds or 0)
+            if quality.best_rssi is not None and silent < lost_after:
                 existing = self.metadata.get(device_id)
                 if existing and existing.status == DiscoveryStatus.LOST:
                     existing.set_status(DiscoveryStatus.ACCEPTED)
