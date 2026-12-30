@@ -91,6 +91,7 @@ from .remote import (
     _is_command_dict,
     _split_commands,
 )
+from .schedules import async_pull_schedule, async_push_schedule
 from .schemas import SCH_SET_SYSTEM_MODE_EXTRA, SCH_SET_ZONE_MODE_EXTRA
 from .typing import RamsesConfigEntry
 
@@ -714,6 +715,7 @@ class RamsesZone(RamsesEntity, ClimateEntity):
         super().__init__(coordinator, device, entity_description)
         self._last_known_curr_temp: float | None = None
         self._last_known_targ_temp: float | None = None
+        self._schedule_attrs: dict[str, Any] = {}  # if pulled or pushed
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -763,6 +765,7 @@ class RamsesZone(RamsesEntity, ClimateEntity):
             "schedule_version": resolve_async_attr(
                 self, self._device, "schedule_version"
             ),
+            **self._schedule_attrs,
         }
 
         circuits: list[UfhCircuitDTO] = getattr(self._device, SZ_CIRCUITS, [])
@@ -1273,6 +1276,7 @@ class RamsesZone(RamsesEntity, ClimateEntity):
         # {{ state_attr('climate.ramses_cc_01_145038_04', 'schedule') }}
         try:
             res = await self._device.get_schedule(force_io=force_io)
+            self._schedule_attrs = {}
         except (TypeError, ValueError) as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
@@ -1313,6 +1317,7 @@ class RamsesZone(RamsesEntity, ClimateEntity):
             if isinstance(payload, dict):
                 payload = payload.get(ATTR_SCHEDULE, payload)
             await self._device.set_schedule(payload)
+            self._schedule_attrs = {}
             self.async_write_ha_state()
         except (TypeError, ValueError, json.JSONDecodeError) as err:
             raise ServiceValidationError(
@@ -1330,6 +1335,43 @@ class RamsesZone(RamsesEntity, ClimateEntity):
             raise HomeAssistantError(
                 f"Failed to set zone schedule: {err}"
             ) from err
+
+    async def async_pull_zone_schedule(
+        self, force_io: bool = False
+    ) -> dict[str, Any]:
+        """Pull the schedule of the Zone from the controller.
+
+        :param force_io: Read the schedule even if it did not change.
+        :type force_io: bool
+        :returns: The schedule and its version.
+        :rtype: dict[str, Any]
+        """
+        return self._show_schedule(
+            await async_pull_schedule(self.coordinator, self._device, force_io)
+        )
+
+    async def async_push_zone_schedule(
+        self, schedule: str | dict[str, Any] | list[Any]
+    ) -> dict[str, Any]:
+        """Push a schedule for the Zone to the controller.
+
+        :param schedule: The schedule, or a JSON string of it.
+        :type schedule: str | dict[str, Any] | list[Any]
+        :returns: The schedule and its new version.
+        :rtype: dict[str, Any]
+        """
+        return self._show_schedule(
+            await async_push_schedule(self.coordinator, self._device, schedule)
+        )
+
+    def _show_schedule(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Show a pulled or pushed schedule in the state attributes."""
+        self._schedule_attrs = {
+            "schedule": result["schedule"],
+            "schedule_version": result["version"],
+        }
+        self.async_write_ha_state()
+        return result
 
 
 class RamsesHvac(RamsesEntity, ClimateEntity):

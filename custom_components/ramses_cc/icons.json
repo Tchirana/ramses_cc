@@ -10,6 +10,8 @@
         "set_system_mode": "mdi:pencil",
 
         "get_zone_schedule": "mdi:home-clock",
+        "pull_zone_schedule": "mdi:home-clock",
+        "push_zone_schedule": "mdi:home-clock",
         "put_zone_temp": "mdi:home-thermometer",
         "reset_zone_config": "mdi:restore",
         "reset_zone_mode": "mdi:restore",
@@ -18,6 +20,8 @@
         "set_zone_schedule": "mdi:home-clock",
 
         "get_dhw_schedule": "mdi:home-clock",
+        "pull_dhw_schedule": "mdi:home-clock",
+        "push_dhw_schedule": "mdi:home-clock",
         "reset_dhw_mode": "mdi:restore",
         "reset_dhw_params": "mdi:restore",
         "set_dhw_boost": "mdi:pencil",
