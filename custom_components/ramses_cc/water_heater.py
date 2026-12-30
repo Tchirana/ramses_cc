@@ -43,7 +43,6 @@ from .helpers import (
     resolve_async_attr,
     resolve_demand_attr,
 )
-from .schedules import async_pull_schedule, async_push_schedule
 from .schemas import SCH_SET_DHW_MODE_EXTRA
 from .typing import RamsesConfigEntry
 
@@ -138,7 +137,6 @@ class RamsesWaterHeater(RamsesEntity, WaterHeaterEntity):
         self._last_known_away: bool | None = None
         self._last_known_temperature: float | None = None
         self._last_known_target_temp: float | None = None
-        self._schedule_attrs: dict[str, Any] = {}  # if pulled or pushed
 
     @property
     def current_operation(self) -> str | None:
@@ -198,7 +196,6 @@ class RamsesWaterHeater(RamsesEntity, WaterHeaterEntity):
             "schedule_version": resolve_async_attr(
                 self, self._device, "schedule_version"
             ),
-            **self._schedule_attrs,
         }
 
     @property
@@ -464,7 +461,6 @@ class RamsesWaterHeater(RamsesEntity, WaterHeaterEntity):
         # {{ state_attr('water_heater.stored_hw', 'schedule') }}
         try:
             res = await self._device.get_schedule(force_io=force_io)
-            self._schedule_attrs = {}
         except (TypeError, ValueError) as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
@@ -504,7 +500,6 @@ class RamsesWaterHeater(RamsesEntity, WaterHeaterEntity):
             if isinstance(payload, dict):
                 payload = payload.get(ATTR_SCHEDULE, payload)
             await self._device.set_schedule(payload)
-            self._schedule_attrs = {}
             self.async_write_ha_state()
         except (TypeError, ValueError, json.JSONDecodeError) as err:
             raise ServiceValidationError(
@@ -521,43 +516,6 @@ class RamsesWaterHeater(RamsesEntity, WaterHeaterEntity):
             raise HomeAssistantError(
                 f"Failed to set DHW schedule: {err}"
             ) from err
-
-    async def async_pull_dhw_schedule(
-        self, force_io: bool = False
-    ) -> dict[str, Any]:
-        """Pull the schedule of the DHW from the controller.
-
-        :param force_io: Read the schedule even if it did not change.
-        :type force_io: bool
-        :returns: The schedule and its version.
-        :rtype: dict[str, Any]
-        """
-        return self._show_schedule(
-            await async_pull_schedule(self.coordinator, self._device, force_io)
-        )
-
-    async def async_push_dhw_schedule(
-        self, schedule: str | dict[str, Any] | list[Any]
-    ) -> dict[str, Any]:
-        """Push a schedule for the DHW to the controller.
-
-        :param schedule: The schedule, or a JSON string of it.
-        :type schedule: str | dict[str, Any] | list[Any]
-        :returns: The schedule and its new version.
-        :rtype: dict[str, Any]
-        """
-        return self._show_schedule(
-            await async_push_schedule(self.coordinator, self._device, schedule)
-        )
-
-    def _show_schedule(self, result: dict[str, Any]) -> dict[str, Any]:
-        """Show a pulled or pushed schedule in the state attributes."""
-        self._schedule_attrs = {
-            "schedule": result["schedule"],
-            "schedule_version": result["version"],
-        }
-        self.async_write_ha_state()
-        return result
 
 
 @dataclass(frozen=True, kw_only=True)

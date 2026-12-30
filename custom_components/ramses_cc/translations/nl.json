@@ -625,26 +625,6 @@
                 }
             }
         },
-        "pull_zone_schedule": {
-            "name": "Haal weekschema van een Zone uit de Controller",
-            "description": "Geeft het weekschema in de Controller en de versie ervan. Het weekschema wordt alleen gelezen als de versie is gewijzigd. De versie wordt opgevraagd als een TRV uit het schema; zonder TRV wordt het weekschema altijd gelezen.",
-            "fields": {
-                "force_io": {
-                    "name": "Forceer actuele uitlezing",
-                    "description": "Lees het weekschema ook als het niet is gewijzigd."
-                }
-            }
-        },
-        "push_zone_schedule": {
-            "name": "Schrijf weekschema van een Zone naar de Controller",
-            "description": "Schrijft een weekschema naar de Controller en geeft het terug met de nieuwe versie. Mislukt als de Controller het niet accepteert.",
-            "fields": {
-                "schedule": {
-                    "name": "Weekschema",
-                    "description": "Het weekschema, een lijst van dagen."
-                }
-            }
-        },
         "put_zone_temp": {
             "name": "Imiteer sensortemperatuur van een Zone",
             "description": "Niet mee gebruikt. Gebruik `fake_zone_temp` of `put_room_temp`."
@@ -710,26 +690,6 @@
                 "force_io": {
                     "name": "Forceer actuele uitlezing",
                     "description": "Lees alle schemafragmenten opnieuw van de controller in plaats van de cache te gebruiken."
-                }
-            }
-        },
-        "pull_dhw_schedule": {
-            "name": "Haal weekschema van een DHW uit de Controller",
-            "description": "Geeft het weekschema in de Controller. Voor DHW is er geen versie, dus het wordt altijd gelezen.",
-            "fields": {
-                "force_io": {
-                    "name": "Forceer actuele uitlezing",
-                    "description": "Lees het weekschema ook als het niet is gewijzigd."
-                }
-            }
-        },
-        "push_dhw_schedule": {
-            "name": "Schrijf weekschema van een DHW naar de Controller",
-            "description": "Schrijft een weekschema naar de Controller en geeft het terug met de nieuwe versie. Mislukt als de Controller het niet accepteert.",
-            "fields": {
-                "schedule": {
-                    "name": "Weekschema",
-                    "description": "Het weekschema, een lijst van dagen."
                 }
             }
         },

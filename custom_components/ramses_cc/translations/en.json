@@ -627,26 +627,6 @@
                 }
             }
         },
-        "pull_zone_schedule": {
-            "name": "Pull the Weekly schedule of a Zone",
-            "description": "Returns the weekly schedule that is in the controller and its version. The schedule itself is only read if its version changed. The version is asked as a TRV from the schema; without one the schedule is always read.",
-            "fields": {
-                "force_io": {
-                    "name": "Force fresh read",
-                    "description": "Read the schedule even if it did not change."
-                }
-            }
-        },
-        "push_zone_schedule": {
-            "name": "Push the Weekly schedule of a Zone",
-            "description": "Writes a weekly schedule to the controller, and returns it with its new version. Fails if the controller does not accept it.",
-            "fields": {
-                "schedule": {
-                    "name": "Schedule",
-                    "description": "The weekly schedule, a list of days."
-                }
-            }
-        },
         "put_zone_temp": {
             "name": "Fake the Sensor temperature of a Zone",
             "description": "Currently deprecated, use `fake_zone_temp` or `put_room_temp` instead."
@@ -712,26 +692,6 @@
                 "force_io": {
                     "name": "Force fresh read",
                     "description": "Read every schedule fragment from the controller instead of using cached data."
-                }
-            }
-        },
-        "pull_dhw_schedule": {
-            "name": "Pull the Weekly schedule of a DHW",
-            "description": "Returns the weekly schedule that is in the controller. There is no version for the DHW, so it is always read.",
-            "fields": {
-                "force_io": {
-                    "name": "Force fresh read",
-                    "description": "Read the schedule even if it did not change."
-                }
-            }
-        },
-        "push_dhw_schedule": {
-            "name": "Push the Weekly schedule of a DHW",
-            "description": "Writes a weekly schedule to the controller, and returns it with its new version. Fails if the controller does not accept it.",
-            "fields": {
-                "schedule": {
-                    "name": "Schedule",
-                    "description": "The weekly schedule, a list of days."
                 }
             }
         },

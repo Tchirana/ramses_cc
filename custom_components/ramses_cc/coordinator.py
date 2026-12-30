@@ -18,14 +18,14 @@ from collections.abc import (
 from contextlib import suppress
 from copy import deepcopy
 from datetime import datetime as dt, timedelta as td
-from functools import cached_property, lru_cache
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
 import probatio as prob
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import (
@@ -64,7 +64,6 @@ from ramses_rf.devices import (
 from ramses_rf.entity import Entity as RamsesRFEntity
 from ramses_rf.gateway import Gateway, GatewayConfig
 from ramses_rf.parsers.decoder import decode_packet
-from ramses_rf.schedules import Schedules
 from ramses_rf.schemas import (
     SZ_APPLIANCE_CONTROL,
     SZ_DHW_SYSTEM,
@@ -664,16 +663,6 @@ class RamsesCoordinator(DataUpdateCoordinator):
             name=DOMAIN,
             update_interval=td(seconds=scan_interval),
         )
-
-    @cached_property
-    def schedules(self) -> Schedules:
-        """Return the schedules of the controllers.
-
-        :raises HomeAssistantError: If there is no gateway (yet).
-        """
-        if not self.client:
-            raise HomeAssistantError("The gateway is not ready")
-        return Schedules(self.client)
 
     def persist_options_no_reload(self, options: Mapping[str, Any]) -> None:
         """Persist options without triggering a config-entry reload.

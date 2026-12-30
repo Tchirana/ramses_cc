@@ -130,8 +130,6 @@ instance to get the full list plus an interactive UI.
 | `set_zone_config`        | Set the configuration of the zone                                                                | min_temp, max_temp                  |
 | `set_zone_mode`          | Set the operating mode of the zone, indefinitely or for a duration                               | mode, setpoint, duration, until     |
 | `set_zone_schedule`      | Upload the zone's weekly schedule                                                                | schedule                            |
-| `pull_zone_schedule`     | Read the zone's weekly schedule from the controller, only if its version changed                 | force_io                            |
-| `push_zone_schedule`     | Write the zone's weekly schedule, and check that the controller accepts it                       | schedule                            |
 | `get_dhw_schedule`       | Obtain the DHW's latest weekly schedule                                                          |                                     |
 | `reset_dhw_mode`         | Reset the operating mode of the system's DHW                                                     |                                     |
 | `reset_dhw_params`       | Reset the configuration of the system's DHW                                                      |                                     |
@@ -139,8 +137,6 @@ instance to get the full list plus an interactive UI.
 | `set_dhw_mode`           | Set the operating mode of the system's DHW                                                       | mode, active, duration, until       |
 | `set_dhw_params`         | Set the configuration of the system's DHW                                                        | setpoint, overrun, differential     |
 | `set_dhw_schedule`       | Upload the DHW's weekly schedule                                                                 | schedule                            |
-| `pull_dhw_schedule`      | Read the DHW's weekly schedule from the controller                                               | force_io                            |
-| `push_dhw_schedule`      | Write the DHW's weekly schedule, and check that the controller accepts it                        | schedule                            |
 
 ### Sensors / Fake data
 
