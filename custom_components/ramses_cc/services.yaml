@@ -312,6 +312,38 @@ get_zone_schedule:
         # (such entities, e.g. Controllers, will raise an AttributeError).
 
 
+pull_zone_schedule:
+  # Pull the Weekly schedule of a Zone, only read if it was changed
+
+  fields:
+    force_io:
+      # Read the schedule even if it did not change.
+      example: true
+      required: false
+      selector:
+        boolean:
+
+  target:
+    entity:
+      - integration: ramses_cc
+        domain: climate
+
+
+push_zone_schedule:
+  # Push the Weekly schedule of a Zone
+
+  target:
+    entity:
+      - integration: ramses_cc
+        domain: climate
+
+  fields:
+    schedule:
+      required: true
+      selector:
+        object:
+
+
 put_zone_temp:
   # Fake the Sensor temperature of a Zone
 
@@ -444,6 +476,38 @@ get_dhw_schedule:
     entity:
       - integration: ramses_cc
         domain: water_heater
+
+
+pull_dhw_schedule:
+  # Pull the Weekly schedule of a DHW, only read if it was changed
+
+  fields:
+    force_io:
+      # Read the schedule even if it did not change.
+      example: true
+      required: false
+      selector:
+        boolean:
+
+  target:
+    entity:
+      - integration: ramses_cc
+        domain: water_heater
+
+
+push_dhw_schedule:
+  # Push the Weekly schedule of a DHW
+
+  target:
+    entity:
+      - integration: ramses_cc
+        domain: water_heater
+
+  fields:
+    schedule:
+      required: true
+      selector:
+        object:
 
 
 reset_dhw_mode:
