@@ -44,9 +44,11 @@ from ramses_tx.address import is_hgi_id
 from .const import (
     DEFAULT_HGI_ID,
     SZ_DEVICE_COMMENTS,
+    SZ_OWNER,
     SZ_TR_BOUND,
     SZ_TR_CLASS,
     SZ_TR_COMMENT,
+    SZ_TR_DISABLED,
     SZ_TR_FAKED,
     SZ_TR_NAME,
     SZ_TR_OWNER,
@@ -881,6 +883,11 @@ class DiscoveryManager:
                     device_id,
                 )
 
+        # A device the user has in the schema as their own, without a record:
+        # give it one, so that it can be disabled and marked as lost like
+        # the others (issue 1551).
+        self._record_schema_devices(schema_device_ids, schema)
+
         # Second, add devices from the scan that aren't in discovery metadata
         # (e.g., devices seen by the system but not yet in discovery).
         # Skip devices that are already in the schema — they don't need
@@ -906,6 +913,49 @@ class DiscoveryManager:
                     "(from scan)",
                     device_id,
                 )
+
+    def _record_schema_devices(
+        self, schema_device_ids: set[str], schema: dict[str, Any] | None
+    ) -> None:
+        """Add an ACCEPTED record for each own schema device without one.
+
+        The record is never NEW, so nothing is announced (issues 917 and
+        1132).  Left alone, and so without a record as before:
+
+        - gateways, which have their own review (issues 1119 and 1171);
+        - faked devices, which are never heard;
+        - skipped devices, which the user has deferred (issue 1136);
+        - foreign devices, and those without an ``_owner``, which are not
+          (yet) the user's;
+        - devices that are only named somewhere, without an entry of their
+          own.
+
+        :param schema_device_ids: Set of device IDs currently in the schema.
+        :param schema: The full config schema dict (with _ traits).
+        """
+        if not isinstance(schema, dict) or not (root := schema.get(SZ_OWNER)):
+            return
+        for device_id in schema_device_ids:
+            entry = schema.get(device_id)
+            if (
+                device_id in self.metadata
+                or not isinstance(entry, dict)
+                or entry.get(SZ_TR_OWNER) != root
+                or entry.get(SZ_TR_SKIPPED)
+                or entry.get(SZ_TR_FAKED)
+                or self._is_hgi(device_id)
+                or device_id in self._foreign_device_ids
+            ):
+                continue
+            meta = DeviceMetadata()
+            meta.set_status(DiscoveryStatus.ACCEPTED)
+            meta.enabled = not entry.get(SZ_TR_DISABLED)
+            self.metadata[device_id] = meta
+            _LOGGER.info(
+                "DiscoveryManager: device %s is in the schema, recorded as "
+                "ACCEPTED",
+                device_id,
+            )
 
     def check_class_mismatches(self, schema: dict[str, Any]) -> int:
         """Check for class mismatches between scan engine and schema.

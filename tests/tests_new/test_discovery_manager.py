@@ -5223,3 +5223,167 @@ class TestLastChanged:
         meta = manager.metadata[TRV_ID]
         assert meta.status == DiscoveryStatus.DISCARDED
         assert meta.last_changed == BEFORE
+
+
+class TestRecordsForSchemaDevices:
+    """An own schema device gets a record, heard or not (issue 1551)."""
+
+    DEV = "04:056053"
+
+    def _sync(
+        self,
+        entry: dict[str, Any] | None = None,
+        *,
+        dev: str = DEV,
+        root: str | None = "me",
+        foreign: set[str] | None = None,
+        manager: DiscoveryManager | None = None,
+    ) -> DiscoveryManager:
+        if manager is None:
+            scan = make_mock_scan([make_discovered_device(dev)])
+            manager = DiscoveryManager(
+                make_mock_hass(), scan, auto_notify=True
+            )
+        schema: dict[str, Any] = {
+            dev: {"_owner": "me"} if entry is None else entry
+        }
+        if root:
+            schema["_owner"] = root
+        manager.sync_with_schema({dev}, foreign, schema)
+        return manager
+
+    def test_heard_schema_device_is_recorded_as_accepted(self) -> None:
+        manager = self._sync()
+
+        meta = manager.metadata[self.DEV]
+        assert meta.status == DiscoveryStatus.ACCEPTED
+        assert meta.enabled
+        assert manager.get_devices(status=DiscoveryStatus.NEW) == []
+
+    def test_it_is_not_announced(self) -> None:
+        manager = self._sync()
+
+        with patch.object(manager, "_send_notification") as send:
+            assert manager.check_for_new_devices() == []
+        send.assert_not_called()
+
+    def test_it_can_be_disabled_and_stays_disabled(self) -> None:
+        manager = self._sync()
+        manager.disable_device(self.DEV)
+
+        self._sync(manager=manager)
+
+        assert not manager.metadata[self.DEV].enabled
+
+    def test_a_disabled_schema_entry_is_recorded_as_disabled(self) -> None:
+        manager = self._sync({"_owner": "me", "_disabled": True})
+
+        assert not manager.metadata[self.DEV].enabled
+
+    def test_never_heard_is_listed_and_never_lost(self) -> None:
+        manager = DiscoveryManager(make_mock_hass(), make_mock_scan([]))
+
+        self._sync(manager=manager)
+
+        assert [e.device.device_id for e in manager.get_devices()] == [
+            self.DEV
+        ]
+        assert manager.check_for_lost_devices({}) == []
+
+    def test_an_existing_record_is_left_alone(self) -> None:
+        manager = self._sync()
+        meta = manager.metadata[self.DEV]
+        meta.weak_signal_dismissed = True
+
+        self._sync(manager=manager)
+
+        assert manager.metadata[self.DEV] is meta
+        assert meta.weak_signal_dismissed
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            {},
+            {"_owner": "neighbour"},
+            {"_owner": "me", "_skipped": True},
+            {"_owner": "me", "_faked": True},
+        ],
+        ids=["no owner", "other owner", "skipped", "faked"],
+    )
+    def test_not_recorded(self, entry: dict[str, Any]) -> None:
+        manager = self._sync(entry)
+
+        assert self.DEV not in manager.metadata
+
+    def test_a_schema_without_owners_is_left_as_it_was(self) -> None:
+        manager = self._sync({"_class": "TRV"}, root=None)
+
+        assert manager.metadata == {}
+
+    def test_a_gateway_is_not_recorded(self) -> None:
+        manager = self._sync(dev="18:000001")
+
+        assert "18:000001" not in manager.metadata
+
+    def test_a_foreign_device_is_not_recorded(self) -> None:
+        manager = self._sync(foreign={self.DEV})
+
+        assert self.DEV not in manager.metadata
+
+
+class TestSchemaRecordsDoNotBringBackOldProblems:
+    """Records for schema devices: no NEW again, and not lost at once."""
+
+    DEV = "04:056053"
+    SCHEMA: dict[str, Any] = {"_owner": "me", DEV: {"_owner": "me"}}
+
+    def _manager(self, scan: MagicMock) -> DiscoveryManager:
+        return DiscoveryManager(make_mock_hass(), scan, auto_notify=True)
+
+    def _checkpoint(self, manager: DiscoveryManager) -> None:
+        """What the coordinator does at each checkpoint."""
+        manager.sync_with_schema({self.DEV}, set(), self.SCHEMA)
+        with (
+            patch.object(manager, "_send_notification") as new,
+            patch.object(manager, "_send_lost_notification") as lost,
+        ):
+            assert manager.check_for_new_devices() == []
+            assert manager.check_for_lost_devices(self.SCHEMA) == []
+        new.assert_not_called()
+        lost.assert_not_called()
+        assert manager.get_devices(status=DiscoveryStatus.NEW) == []
+        assert self.DEV not in manager.get_blocked_ids()
+
+    def test_lost_scan_state_then_heard(self) -> None:
+        # Nothing stored: a first start, or the storage was lost.
+        scan = make_mock_scan([])
+        manager = self._manager(scan)
+        self._checkpoint(manager)
+
+        # Then it is heard.
+        heard = make_discovered_device(
+            self.DEV, last_seen=dt.now().isoformat()
+        )
+        scan.get_devices.return_value = [heard]
+        self._checkpoint(manager)
+
+        assert manager.metadata[self.DEV].status == DiscoveryStatus.ACCEPTED
+
+    def test_heard_but_records_lost(self) -> None:
+        heard = make_discovered_device(
+            self.DEV, last_seen=dt.now().isoformat()
+        )
+        self._checkpoint(self._manager(make_mock_scan([heard])))
+
+    def test_restart_with_the_records_and_an_empty_scan(self) -> None:
+        first = self._manager(make_mock_scan([]))
+        self._checkpoint(first)
+        stored = {
+            "devices": {k: m.to_dict() for k, m in first.metadata.items()}
+        }
+
+        second = self._manager(make_mock_scan([]))
+        second.restore_state(stored)
+        self._checkpoint(second)
+
+        assert second.metadata[self.DEV].status == DiscoveryStatus.ACCEPTED
